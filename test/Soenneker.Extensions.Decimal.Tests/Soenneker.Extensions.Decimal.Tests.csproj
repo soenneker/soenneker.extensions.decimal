@@ -8,8 +8,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.259" />
-        <PackageReference Include="Soenneker.Tests.Unit" Version="11.0.1458" />
+        <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.260" />
+        <PackageReference Include="Soenneker.Tests.Unit" Version="11.0.1459" />
         <PackageReference Include="TUnit" Version="1.90.1" />
     </ItemGroup>
 
