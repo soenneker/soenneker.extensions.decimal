@@ -9,7 +9,7 @@
 
     <ItemGroup>
         <PackageReference Include="Soenneker.Tests.Benchmark" Version="11.0.275" />
-        <PackageReference Include="Soenneker.Tests.Unit" Version="11.0.1475" />
+        <PackageReference Include="Soenneker.Tests.Unit" Version="11.0.1476" />
         <PackageReference Include="TUnit" Version="1.90.6" />
     </ItemGroup>
 
