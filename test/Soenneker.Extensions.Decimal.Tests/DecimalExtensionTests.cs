@@ -65,5 +65,12 @@ public sealed class DecimalExtensionTests : UnitTest
         // Assert
         result.Should().Be(expected);
     }
-}
 
+    [Test]
+    public void Percent_display_supports_the_full_decimal_range()
+    {
+        decimal.MaxValue.ToPercentDisplay().Should().Be("7922816251426433759354395033500%");
+        decimal.MinValue.ToPercentDisplay().Should().Be("-7922816251426433759354395033500%");
+        0.00125m.ToPercentDisplay().Should().Be("0.12%");
+    }
+}

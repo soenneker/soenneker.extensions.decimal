@@ -75,6 +75,10 @@ public static class DecimalExtension
         if (value == 0m)
             return "0%";
 
+        // At this magnitude the scaled percentage is integral, but it no longer fits in decimal.
+        if (value > decimal.MaxValue / 100m || value < decimal.MinValue / 100m)
+            return value.ToString("0%", CultureInfo.InvariantCulture);
+
         decimal scaledValue = decimal.Round(value * 100m, 2, MidpointRounding.ToEven);
 
         Span<char> tmp = stackalloc char[64];
