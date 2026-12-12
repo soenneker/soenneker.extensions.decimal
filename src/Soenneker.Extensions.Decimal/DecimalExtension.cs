@@ -42,6 +42,9 @@ public static class DecimalExtension
     public static string ToCurrencyDisplay(this decimal value, bool excludePlaces = false)
     {
         decimal rounded = decimal.Round(value, excludePlaces ? 0 : 2, MidpointRounding.ToEven);
+        if (rounded == 0m)
+            return excludePlaces ? "$0" : "$0.00";
+
         string format = excludePlaces ? "$#,0;-$#,0" : "$#,0.00;-$#,0.00";
         return rounded.ToString(format, CultureInfo.InvariantCulture);
     }
