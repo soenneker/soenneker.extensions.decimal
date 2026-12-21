@@ -84,19 +84,15 @@ public static class DecimalExtension
 
         decimal scaledValue = decimal.Round(value * 100m, 2, MidpointRounding.ToEven);
 
+        if (scaledValue == 0m)
+            return "0%";
+
         Span<char> tmp = stackalloc char[64];
-        if (!scaledValue.TryFormat(tmp, out int written, "0.##", provider: null))
-            return scaledValue.ToString("0.##") + "%";
+        if (!scaledValue.TryFormat(tmp[..^1], out int written, "0.##", provider: null))
+            return $"{scaledValue:0.##}%";
 
-        // append %
-        if (written < tmp.Length)
-        {
-            tmp[written++] = '%';
-            return new string(tmp[..written]);
-        }
-
-        // fallback
-        return scaledValue.ToString("0.##") + "%";
+        tmp[written++] = '%';
+        return new string(tmp[..written]);
     }
 
     /// <summary>
