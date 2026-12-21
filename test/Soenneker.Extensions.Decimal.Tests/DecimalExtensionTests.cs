@@ -73,4 +73,36 @@ public sealed class DecimalExtensionTests : UnitTest
         decimal.MinValue.ToPercentDisplay().Should().Be("-7922816251426433759354395033500%");
         0.00125m.ToPercentDisplay().Should().Be("0.12%");
     }
+
+    [Test]
+    public void Currency_preserves_rounding_and_grouping_at_scale_boundaries()
+    {
+        (-999.995m).ToCurrencyDisplay().Should().Be("-$1,000.00");
+        (-0.005m).ToCurrencyDisplay().Should().Be("$0.00");
+        1000.50m.ToCurrencyDisplay(true).Should().Be("$1,000");
+        decimal.MinValue.ToCurrencyDisplay().Should().Be("-$79,228,162,514,264,337,593,543,950,335.00");
+    }
+
+    [Test]
+    public void Percent_respects_custom_separators_and_trims_only_fractional_zeros()
+    {
+        var original = System.Globalization.CultureInfo.CurrentCulture;
+        var custom = (System.Globalization.CultureInfo)original.Clone();
+        custom.NumberFormat.NumberDecimalSeparator = "::";
+        custom.NumberFormat.NegativeSign = "minus";
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = custom;
+            (-0.10250m).ToPercentDisplay().Should().Be("minus10::25%");
+            0.1010m.ToPercentDisplay().Should().Be("10::1%");
+            1.0000m.ToPercentDisplay().Should().Be("100%");
+            0.00005m.ToPercentDisplay().Should().Be("0%");
+            0.00015m.ToPercentDisplay().Should().Be("0::02%");
+            (-1000.50m).ToCurrencyDisplay().Should().Be("-$1,000.50");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = original;
+        }
+    }
 }

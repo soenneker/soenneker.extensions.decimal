@@ -10,6 +10,12 @@ namespace Soenneker.Extensions.Decimal;
 /// </summary>
 public static class DecimalExtension
 {
+    private static readonly NumberFormatInfo _currencyFormat = new()
+    {
+        CurrencySymbol = "$",
+        CurrencyNegativePattern = 1 // -$n
+    };
+
     /// <summary>
     /// Converts a nullable decimal value to its currency string representation, optionally omitting decimal places.
     /// </summary>
@@ -41,12 +47,12 @@ public static class DecimalExtension
     [Pure, MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static string ToCurrencyDisplay(this decimal value, bool excludePlaces = false)
     {
-        decimal rounded = decimal.Round(value, excludePlaces ? 0 : 2, MidpointRounding.ToEven);
+        int places = excludePlaces ? 0 : 2;
+        decimal rounded = value.Scale <= places ? value : decimal.Round(value, places, MidpointRounding.ToEven);
         if (rounded == 0m)
             return excludePlaces ? "$0" : "$0.00";
 
-        string format = excludePlaces ? "$#,0;-$#,0" : "$#,0.00;-$#,0.00";
-        return rounded.ToString(format, CultureInfo.InvariantCulture);
+        return rounded.ToString(excludePlaces ? "C0" : "C2", _currencyFormat);
     }
 
     /// <summary>
@@ -78,18 +84,40 @@ public static class DecimalExtension
         if (value == 0m)
             return "0%";
 
-        // At this magnitude the scaled percentage is integral, but it no longer fits in decimal.
-        if (value > decimal.MaxValue / 100m || value < decimal.MinValue / 100m)
-            return value.ToString("0%", CultureInfo.InvariantCulture);
+        decimal scaledValue;
+        if (value.Scale >= 2)
+        {
+            // Shift the decimal point without multiplying the significand.
+            Span<int> bits = stackalloc int[4];
+            decimal.GetBits(value, bits);
+            scaledValue = new decimal(bits[0], bits[1], bits[2], bits[3] < 0, (byte)(value.Scale - 2));
+        }
+        else
+        {
+            // At this magnitude the scaled percentage is integral, but it no longer fits in decimal.
+            if (value > decimal.MaxValue / 100m || value < decimal.MinValue / 100m)
+                return value.ToString("0%", CultureInfo.InvariantCulture);
 
-        decimal scaledValue = decimal.Round(value * 100m, 2, MidpointRounding.ToEven);
+            scaledValue = value * 100m;
+        }
+
+        scaledValue = decimal.Round(scaledValue, 2, MidpointRounding.ToEven);
 
         if (scaledValue == 0m)
             return "0%";
 
         Span<char> tmp = stackalloc char[64];
-        if (!scaledValue.TryFormat(tmp[..^1], out int written, "0.##", provider: null))
+        NumberFormatInfo format = NumberFormatInfo.CurrentInfo;
+        bool whole = scaledValue.Scale == 0;
+        if (!scaledValue.TryFormat(tmp[..^1], out int written, whole ? "F0" : "F2", format))
             return $"{scaledValue:0.##}%";
+
+        if (!whole && tmp[written - 1] == '0')
+        {
+            written--;
+            if (tmp[written - 1] == '0')
+                written -= 1 + format.NumberDecimalSeparator.Length;
+        }
 
         tmp[written++] = '%';
         return new string(tmp[..written]);
