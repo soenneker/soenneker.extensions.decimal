@@ -52,62 +52,7 @@ public static class DecimalExtension
         if (rounded == 0m)
             return excludePlaces ? "$0" : "$0.00";
 
-        return FormatCurrency(rounded, excludePlaces);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static string FormatCurrency(decimal rounded, bool excludePlaces)
-    {
-        Span<int> bits = stackalloc int[4];
-        decimal.GetBits(rounded, bits);
-        if (bits[2] != 0)
-            return rounded.ToString(excludePlaces ? "C0" : "C2", _currencyFormat);
-
-        // A 64-bit significand needs at most 20 digits, six commas, sign, symbol and fraction.
-        ulong whole = unchecked(((ulong)(uint)bits[1] << 32) | (uint)bits[0]);
-        Span<char> buffer = stackalloc char[31];
-        int pos = buffer.Length;
-        if (!excludePlaces)
-        {
-            uint cents = 0;
-            if (rounded.Scale == 2)
-            {
-                cents = (uint)(whole % 100);
-                whole /= 100;
-            }
-            else if (rounded.Scale == 1)
-            {
-                cents = (uint)(whole % 10) * 10;
-                whole /= 10;
-            }
-
-            buffer[--pos] = (char)('0' + cents % 10);
-            buffer[--pos] = (char)('0' + cents / 10);
-            buffer[--pos] = '.';
-        }
-
-        // Write each complete group with leading zeros, then the unpadded first group.
-        while (whole >= 1000)
-        {
-            uint group = (uint)(whole % 1000);
-            whole /= 1000;
-            buffer[--pos] = (char)('0' + group % 10);
-            buffer[--pos] = (char)('0' + group / 10 % 10);
-            buffer[--pos] = (char)('0' + group / 100);
-            buffer[--pos] = ',';
-        }
-
-        uint first = (uint)whole;
-        buffer[--pos] = (char)('0' + first % 10);
-        if (first >= 10)
-            buffer[--pos] = (char)('0' + first / 10 % 10);
-        if (first >= 100)
-            buffer[--pos] = (char)('0' + first / 100);
-        buffer[--pos] = '$';
-        if (bits[3] < 0)
-            buffer[--pos] = '-';
-
-        return new string(buffer[pos..]);
+        return rounded.ToString(excludePlaces ? "C0" : "C2", _currencyFormat);
     }
 
     /// <summary>
