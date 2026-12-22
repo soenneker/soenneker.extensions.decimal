@@ -84,40 +84,18 @@ public static class DecimalExtension
         if (value == 0m)
             return "0%";
 
-        decimal scaledValue;
-        if (value.Scale >= 2)
-        {
-            // Shift the decimal point without multiplying the significand.
-            Span<int> bits = stackalloc int[4];
-            decimal.GetBits(value, bits);
-            scaledValue = new decimal(bits[0], bits[1], bits[2], bits[3] < 0, (byte)(value.Scale - 2));
-        }
-        else
-        {
-            // At this magnitude the scaled percentage is integral, but it no longer fits in decimal.
-            if (value > decimal.MaxValue / 100m || value < decimal.MinValue / 100m)
-                return value.ToString("0%", CultureInfo.InvariantCulture);
+        // At this magnitude the scaled percentage is integral, but it no longer fits in decimal.
+        if (value > decimal.MaxValue / 100m || value < decimal.MinValue / 100m)
+            return value.ToString("0%", CultureInfo.InvariantCulture);
 
-            scaledValue = value * 100m;
-        }
-
-        scaledValue = decimal.Round(scaledValue, 2, MidpointRounding.ToEven);
+        decimal scaledValue = decimal.Round(value * 100m, 2, MidpointRounding.ToEven);
 
         if (scaledValue == 0m)
             return "0%";
 
         Span<char> tmp = stackalloc char[64];
-        NumberFormatInfo format = NumberFormatInfo.CurrentInfo;
-        bool whole = scaledValue.Scale == 0;
-        if (!scaledValue.TryFormat(tmp[..^1], out int written, whole ? "F0" : "F2", format))
+        if (!scaledValue.TryFormat(tmp[..^1], out int written, "0.##", provider: null))
             return $"{scaledValue:0.##}%";
-
-        if (!whole && tmp[written - 1] == '0')
-        {
-            written--;
-            if (tmp[written - 1] == '0')
-                written -= 1 + format.NumberDecimalSeparator.Length;
-        }
 
         tmp[written++] = '%';
         return new string(tmp[..written]);
