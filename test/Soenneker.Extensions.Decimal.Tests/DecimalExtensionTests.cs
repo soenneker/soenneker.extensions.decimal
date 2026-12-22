@@ -105,4 +105,14 @@ public sealed class DecimalExtensionTests : UnitTest
             System.Globalization.CultureInfo.CurrentCulture = original;
         }
     }
+
+    [Test]
+    public void Currency_groups_across_significand_boundaries()
+    {
+        (-42949672.95m).ToCurrencyDisplay().Should().Be("-$42,949,672.95");
+        42949672.96m.ToCurrencyDisplay().Should().Be("$42,949,672.96");
+        184467440737095516.15m.ToCurrencyDisplay().Should().Be("$184,467,440,737,095,516.15");
+        18446744073709551616m.ToCurrencyDisplay(true).Should().Be("$18,446,744,073,709,551,616");
+        (-1000001.1m).ToCurrencyDisplay().Should().Be("-$1,000,001.10");
+    }
 }
